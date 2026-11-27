@@ -1,0 +1,11 @@
+# LF in the repository, so a file is the same bytes for everyone who reads it there.
+* text=auto eol=lf
+
+# Windows scripts are checked out with CRLF, which Windows PowerShell expects.
+*.ps1 text eol=crlf
+*.psd1 text eol=crlf
+
+# Binary files are never touched.
+*.png binary
+*.jpg binary
+*.gif binary

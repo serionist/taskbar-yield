@@ -1,0 +1,61 @@
+name: Bug report
+description: Something taskbar-yield does wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The log holds the titles of windows you had open. Read the lines before you paste them, and remove what you do not want public. A security vulnerability goes through a [private report](https://github.com/serionist/taskbar-yield/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        [
+          "A window is not marked",
+          "A window is marked and the taskbar stays",
+          "A window is marked that should not be",
+          "The taskbar does not come back",
+          "Install, start, stop or uninstall",
+          "Other",
+        ]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: taskbar-yield version and Windows build
+      description: The first line of `taskbar-yield.ps1 status`, and the build from `winver`.
+      placeholder: "taskbar-yield 0.1.0, Windows 11 24H2 build 26100.2314"
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Monitors and taskbar
+      description: Each monitor's resolution and scale, where the taskbar is, and whether it hides automatically.
+      placeholder: "One 7680x2160 at 125%, taskbar at the bottom, always shown"
+    validations:
+      required: true
+  - type: input
+    id: window
+    attributes:
+      label: The program and its window
+      description: The program, its window mode and its resolution.
+      placeholder: "League of Legends, Borderless, 3840x2160"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did and what the taskbar did. Add the log lines from `taskbar-yield.ps1 status`, or from a console run (docs/guide.md, When a window is not picked up).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

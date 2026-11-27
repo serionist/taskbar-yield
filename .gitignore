@@ -1,0 +1,18 @@
+# Secrets: path-independent globs, never anchored paths.
+.env
+.env.*
+!.env.example
+*.secrets
+*.key
+*.pem
+*.pfx
+
+# What the tool and the tests write.
+*.log
+testResults.xml
+
+# Editors and Windows.
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

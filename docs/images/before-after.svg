@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 230" width="960" height="230" role="img" aria-label="Before and after taskbar-yield" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <!-- Before -->
+  <text x="20" y="24" font-size="15" font-weight="600" fill="#8B949E">Without taskbar-yield</text>
+  <rect x="20" y="36" width="440" height="136" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="2"/>
+  <rect x="28" y="44" width="102" height="103" rx="2" fill="#21262D"/>
+  <text x="38" y="64" font-size="12" fill="#C9D1D9">chat</text>
+  <rect x="350" y="44" width="102" height="103" rx="2" fill="#21262D"/>
+  <text x="360" y="64" font-size="12" fill="#C9D1D9">browser</text>
+  <rect x="134" y="44" width="212" height="120" rx="2" fill="#3B82F6"/>
+  <text x="240" y="100" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="middle">16:9 game, has focus</text>
+  <rect x="28" y="150" width="424" height="14" fill="#5C6B7A"/>
+  <text x="240" y="161" font-size="11" fill="#FFFFFF" text-anchor="middle">taskbar, drawn over the game</text>
+  <text x="20" y="196" font-size="12" fill="#8B949E">The game does not cover the whole monitor, so Windows</text>
+  <text x="20" y="212" font-size="12" fill="#8B949E">keeps the taskbar on top of it.</text>
+
+  <!-- After -->
+  <text x="500" y="24" font-size="15" font-weight="600" fill="#8B949E">With taskbar-yield</text>
+  <rect x="500" y="36" width="440" height="136" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="2"/>
+  <rect x="508" y="44" width="102" height="103" rx="2" fill="#21262D"/>
+  <text x="518" y="64" font-size="12" fill="#C9D1D9">chat</text>
+  <rect x="830" y="44" width="102" height="103" rx="2" fill="#21262D"/>
+  <text x="840" y="64" font-size="12" fill="#C9D1D9">browser</text>
+  <rect x="614" y="44" width="212" height="120" rx="2" fill="#3B82F6"/>
+  <text x="720" y="100" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="middle">16:9 game, has focus</text>
+  <text x="500" y="196" font-size="12" fill="#8B949E">The game is marked as full-screen. The taskbar is behind it</text>
+  <text x="500" y="212" font-size="12" fill="#8B949E">while it has focus, and back when focus moves elsewhere.</text>
+</svg>
