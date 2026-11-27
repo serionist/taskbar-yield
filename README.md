@@ -78,8 +78,9 @@ The focused window is marked when all of these hold:
 - it is an ordinary application window: not part of the shell, not a tool window, not owned by another window.
 
 A window is looked at when it gets focus, and once a second while it has it, because a game often takes focus first
-and its final size a moment later. A marked window is unmarked when it moves off the taskbar, is minimised, or when
-the tool stops.
+and its final size a moment later. Windows can drop a mark, as it did for a game that was still loading, so the tool
+also checks once a second that the taskbar is behind the marked window, and marks the window again if it is not. A
+marked window is unmarked when it moves off the taskbar, is minimised, or when the tool stops.
 
 ## Settings
 
@@ -121,8 +122,9 @@ once a second to look at the focused window again.
 
 - **The taskbar goes behind on the whole monitor,** not only under the window. While the marked window has focus
   there is no taskbar beside it either. This is how Windows treats every full-screen window.
-- **Windows may treat the window as full-screen in other ways too.** A rule that depends on a full-screen
-  application, such as do not disturb, may apply while it has focus. This has not been checked.
+- **Windows treats the window as full-screen in other ways too.** While it has focus, Windows reports a full-screen
+  application (`SHQueryUserNotificationState` returns `QUNS_BUSY`), so a rule that depends on one, such as do not
+  disturb, can apply.
 - **A window with a title bar is left alone** unless you install with `-IncludeCaptioned`.
 - **A killed instance leaves its marks.** If the process is ended rather than stopped, the windows it marked stay
   marked until they close. `stop` and `uninstall` unmark them.

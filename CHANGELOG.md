@@ -5,6 +5,15 @@ What each release changes for the people who install the tool, in the
 
 ## Unreleased
 
+## 0.1.1 (2026-11-27)
+
+### Fixed
+
+- A mark that Windows dropped is made again. A game that was started while the tool ran could keep the taskbar over
+  it: League of Legends was marked as its window appeared, and Windows no longer acted on that mark once the game
+  had loaded. While a marked window has focus, the tool now checks once a second that the taskbar is no longer
+  always-on-top, and marks the window again if it is.
+
 ## 0.1.0 (2026-11-27)
 
 ### Added

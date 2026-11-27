@@ -20,7 +20,9 @@ monitor. taskbar-yield makes that call for windows that do not make it themselve
 2. When a window gets focus, and once a second while it has it, the tool decides whether the window qualifies. The
    rule is in `Rules.ShouldYield`, and the checks around it in `Engine.Qualifies`.
 3. A window that qualifies is marked with `MarkFullscreenWindow(hwnd, TRUE)`.
-4. A marked window that stops qualifying is unmarked with `MarkFullscreenWindow(hwnd, FALSE)`. So is every marked
+4. While a marked window has focus, the taskbar it covers should no longer be always-on-top. The tool checks that
+   once a second, and makes the mark again if the taskbar still is, up to five times in a row.
+5. A marked window that stops qualifying is unmarked with `MarkFullscreenWindow(hwnd, FALSE)`. So is every marked
    window when the tool stops.
 
 Everything after the mark is the shell's own behaviour: the taskbar going behind the window, coming back for another
@@ -56,11 +58,19 @@ Two other designs came first and were dropped:
 
 Marking the window leaves both windows alone and lets the shell do what it already does for full-screen windows.
 
+## Why the mark is repeated
+
+The shell can drop a mark. League of Legends was marked as its window appeared, at 3840x2160 in the middle of the
+monitor, while the game was still starting. Half a minute later the game had focus, and the taskbar was over it
+again; the same call made once more put the taskbar behind it within 200 ms. What the shell does to lose the mark
+was not found out. The tool therefore does not trust a mark it has made: it reads the taskbar's always-on-top style
+while the marked window has focus, and repeats the call when the style is still set.
+
 ## What the tool touches
 
 | | |
 |---|---|
-| Reads | The focused window's rectangle, style, extended style, class, owner and cloaked state; the taskbars' rectangles; the monitor's rectangle. With `-Exclude`, the process name behind the focused window. |
+| Reads | The focused window's rectangle, style, extended style, class, owner and cloaked state; the taskbars' rectangles and extended style; the monitor's rectangle. With `-Exclude`, the process name behind the focused window. |
 | Calls on another window | `ITaskbarList2::MarkFullscreenWindow`, with the window's handle. |
 | Writes | Its log, `%LOCALAPPDATA%\taskbar-yield\taskbar-yield.log`: one line for each window it marks or unmarks, with the window's title. The log starts again when it passes 512 KB. |
 | Never | Moves, resizes or restyles a window; opens, reads or writes another process; injects code; sends input; uses the network. |

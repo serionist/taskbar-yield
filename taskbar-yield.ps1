@@ -56,7 +56,7 @@ Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 $Name = 'taskbar-yield'
-$Version = '0.1.0'
+$Version = '0.1.1'
 $InstallDir = Join-Path $env:LOCALAPPDATA $Name
 $InstalledScript = Join-Path $InstallDir "$Name.ps1"
 $InstalledLog = Join-Path $InstallDir "$Name.log"
@@ -168,6 +168,7 @@ namespace TaskbarYield
         private const int GWL_EXSTYLE = -20;
         private const long WS_CAPTION = 0x00C00000L;
         private const long WS_CHILD = 0x40000000L;
+        private const long WS_EX_TOPMOST = 0x00000008L;
         private const long WS_EX_TOOLWINDOW = 0x00000080L;
         private const long WS_EX_APPWINDOW = 0x00040000L;
         private const uint GW_OWNER = 4;
@@ -179,6 +180,8 @@ namespace TaskbarYield
         private const uint PM_REMOVE = 0x0001;
         private const uint WAIT_TIMEOUT = 258;
         private const int TickMilliseconds = 1000;
+        private const int SettleMilliseconds = 700;
+        private const int MaxRepeats = 5;
 
         private delegate void WinEventProc(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild,
                                            uint thread, uint time);
@@ -224,6 +227,8 @@ namespace TaskbarYield
         };
 
         private static readonly HashSet<IntPtr> Marked = new HashSet<IntPtr>();
+        private static readonly Dictionary<IntPtr, int> LastMarked = new Dictionary<IntPtr, int>();
+        private static readonly Dictionary<IntPtr, int> Repeats = new Dictionary<IntPtr, int>();
         private static readonly IntPtr[] WaitHandles = new IntPtr[1];
         private static Options _options;
         private static ITaskbarList2 _taskbar;
@@ -354,10 +359,12 @@ namespace TaskbarYield
             {
                 foreach (IntPtr hwnd in new List<IntPtr>(Marked))
                 {
-                    if (!IsWindow(hwnd)) { Marked.Remove(hwnd); continue; }
+                    if (!IsWindow(hwnd)) { Forget(hwnd); continue; }
                     if (!Qualifies(hwnd)) Unmark(hwnd, "no longer covers the taskbar");
                 }
-                Consider(GetForegroundWindow());
+                IntPtr focused = GetForegroundWindow();
+                Consider(focused);
+                Reassert(focused);
             }
             catch (Exception e) { Log("error: " + e.Message); }
         }
@@ -372,39 +379,82 @@ namespace TaskbarYield
                 return;
             }
             Marked.Add(hwnd);
+            LastMarked[hwnd] = Environment.TickCount;
             Log("marked " + Describe(hwnd));
+        }
+
+        // Windows can drop a mark, for one when a game hides and shows its window while it loads. While a marked
+        // window has focus the taskbar it covers must not be always-on-top; if it still is, the mark is made
+        // again, up to MaxRepeats times in a row.
+        private static void Reassert(IntPtr hwnd)
+        {
+            if (!Marked.Contains(hwnd)) return;
+            int last;
+            if (LastMarked.TryGetValue(hwnd, out last) &&
+                unchecked(Environment.TickCount - last) < SettleMilliseconds) return;
+
+            IntPtr bar = CoveredTaskbar(hwnd);
+            if (bar == IntPtr.Zero) return;
+            if ((GetWindowLong(bar, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
+            {
+                Repeats.Remove(hwnd);
+                return;
+            }
+
+            int repeats;
+            Repeats.TryGetValue(hwnd, out repeats);
+            if (repeats >= MaxRepeats) return;
+            _taskbar.MarkFullscreenWindow(hwnd, true);
+            LastMarked[hwnd] = Environment.TickCount;
+            Repeats[hwnd] = repeats + 1;
+            Log("marked again " + Describe(hwnd) +
+                (repeats + 1 == MaxRepeats ? ", for the last time until Windows acts on the mark" : ""));
         }
 
         private static void Unmark(IntPtr hwnd, string reason)
         {
-            Marked.Remove(hwnd);
+            Forget(hwnd);
             if (!IsWindow(hwnd)) return;
             _taskbar.MarkFullscreenWindow(hwnd, false);
             Log("unmarked " + Describe(hwnd) + " (" + reason + ")");
         }
 
+        private static void Forget(IntPtr hwnd)
+        {
+            Marked.Remove(hwnd);
+            LastMarked.Remove(hwnd);
+            Repeats.Remove(hwnd);
+        }
+
         private static bool Qualifies(IntPtr hwnd)
         {
-            if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+            return CoveredTaskbar(hwnd) != IntPtr.Zero;
+        }
+
+        // The taskbar that a qualifying window covers, or zero when the window does not qualify.
+        private static IntPtr CoveredTaskbar(IntPtr hwnd)
+        {
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return IntPtr.Zero;
 
             long style = GetWindowLong(hwnd, GWL_STYLE);
             long exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
-            if ((style & WS_CHILD) != 0) return false;
-            if (GetWindow(hwnd, GW_OWNER) != IntPtr.Zero) return false;
-            if ((exStyle & WS_EX_TOOLWINDOW) != 0 && (exStyle & WS_EX_APPWINDOW) == 0) return false;
-            if (Array.IndexOf(ShellClasses, ClassName(hwnd)) >= 0) return false;
+            if ((style & WS_CHILD) != 0) return IntPtr.Zero;
+            if (GetWindow(hwnd, GW_OWNER) != IntPtr.Zero) return IntPtr.Zero;
+            if ((exStyle & WS_EX_TOOLWINDOW) != 0 && (exStyle & WS_EX_APPWINDOW) == 0) return IntPtr.Zero;
+            if (Array.IndexOf(ShellClasses, ClassName(hwnd)) >= 0) return IntPtr.Zero;
 
             int cloaked;
-            if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out cloaked, sizeof(int)) == 0 && cloaked != 0) return false;
+            if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out cloaked, sizeof(int)) == 0 && cloaked != 0)
+                return IntPtr.Zero;
 
             bool hasCaption = (style & WS_CAPTION) == WS_CAPTION;
             Rect window = FrameRect(hwnd);
             IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
             MONITORINFO info = new MONITORINFO();
             info.cbSize = Marshal.SizeOf(typeof(MONITORINFO));
-            if (!GetMonitorInfo(monitor, ref info)) return false;
+            if (!GetMonitorInfo(monitor, ref info)) return IntPtr.Zero;
 
-            bool covers = false;
+            IntPtr covered = IntPtr.Zero;
             foreach (IntPtr bar in Taskbars())
             {
                 if (!IsWindowVisible(bar) || MonitorFromWindow(bar, MONITOR_DEFAULTTONEAREST) != monitor) continue;
@@ -412,11 +462,11 @@ namespace TaskbarYield
                 if (!GetWindowRect(bar, out barRect)) continue;
                 if (Rules.ShouldYield(window, barRect, info.rcMonitor, hasCaption, _options.IncludeCaptioned))
                 {
-                    covers = true;
+                    covered = bar;
                     break;
                 }
             }
-            if (!covers) return false;
+            if (covered == IntPtr.Zero) return IntPtr.Zero;
 
             // The process name is only looked up when there is an exclude list.
             if (_options.Exclude.Length > 0)
@@ -424,10 +474,10 @@ namespace TaskbarYield
                 string process = ProcessName(hwnd);
                 foreach (string name in _options.Exclude)
                 {
-                    if (string.Equals(name, process, StringComparison.OrdinalIgnoreCase)) return false;
+                    if (string.Equals(name, process, StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
                 }
             }
-            return true;
+            return covered;
         }
 
         private static IEnumerable<IntPtr> Taskbars()

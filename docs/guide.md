@@ -56,7 +56,7 @@ Windows key, and the taskbar is back.
 ```
 
 ```text
-taskbar-yield 0.1.0
+taskbar-yield 0.1.1
 Running:            yes
 Starts at sign-in:  yes
 Last log lines (C:\Users\you\AppData\Local\taskbar-yield\taskbar-yield.log):
@@ -64,7 +64,8 @@ Last log lines (C:\Users\you\AppData\Local\taskbar-yield\taskbar-yield.log):
   2026-11-27 21:32:59  marked "League of Legends (TM) Client" [RiotWindowClass] at 1920,0 3840x2160
 ```
 
-Each `marked` line names the window's title, its class and its rectangle in pixels.
+Each `marked` line names the window's title, its class and its rectangle in pixels. A `marked again` line means
+that Windows had dropped the mark and the tool made it once more.
 
 ## When a window is not picked up
 
@@ -84,7 +85,7 @@ If no `marked` line appears for the window within a second or two, one of the ru
 | The window stops above the taskbar | It does not cover the taskbar, so there is nothing to yield to | Pick a resolution as tall as the monitor |
 | The window covers part of the taskbar's thickness | Only a window that covers the full thickness counts | Pick a resolution as tall as the monitor |
 | The taskbar is set to hide automatically | A hidden taskbar is not in the way | Nothing |
-| The window is marked, and the taskbar stays | Windows did not act on the mark | Open an issue with the `marked` line and your Windows build |
+| The window is marked, and the taskbar stays | Windows did not act on the mark. The tool makes it again, up to five times in a row | Open an issue with the `marked` and `marked again` lines and your Windows build |
 
 Press Ctrl+C to end the console run, then `start` the installed copy again.
 
