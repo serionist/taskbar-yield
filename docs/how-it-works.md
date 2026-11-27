@@ -66,6 +66,10 @@ again; the same call made once more put the taskbar behind it within 200 ms. Wha
 was not found out. The tool therefore does not trust a mark it has made: it reads the taskbar's always-on-top style
 while the marked window has focus, and repeats the call when the style is still set.
 
+On the next start of the game the first mark was again without effect. The repeat came a second later, and the
+taskbar was behind the game two seconds after the game got focus. A mark removed from outside while the game had
+focus was back in under a second.
+
 ## What the tool touches
 
 | | |
